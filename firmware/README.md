@@ -1,7 +1,7 @@
 ## Setting up the Build Environment
 
 ### Install Submodules
-This project uses the [Harp Core RP2040](https://github.com/AllenNeuralDynamics/harp.core.rp2040) library as a submodule.
+This project uses the [Harp Core Pico](https://github.com/AllenNeuralDynamics/harp.core.pico) library as a submodule.
 Install it with:
 ````
 git submodule update --init

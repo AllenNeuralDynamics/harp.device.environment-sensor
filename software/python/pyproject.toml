@@ -28,6 +28,7 @@ dev = [
 
 [tool.setuptools_scm]
 root = "../.."
+tag_regex = "^fw(?P<version>\\d+\\.\\d+\\.\\d+)(?:-harp\\d+\\.\\d+)?$"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,5 +1,6 @@
 #ifndef CONFIG_H
 #define CONFIG_H
+#include "core_registers.h" // for semver_t
 
 #define LED_PIN (24)
 #define HARP_CORE_LED_PIN (25)
@@ -15,16 +16,8 @@
 #define HARP_SYNC_UART_ID (uart1)
 #define HARP_SYNC_RX_PIN (5)
 
-#define HW_VERSION_MAJOR (1)
-#define HW_VERSION_MINOR (0)
-#define HW_VERSION_PATCH (0)
-
-#define DEVICE_ASSEMBLY_VERSION (2)
-
-#define FW_VERSION_MAJOR (0)
-#define FW_VERSION_MINOR (3)
-#define FW_VERSION_PATCH (0)
-#define DEVICE_SERIAL_NUMBER (0)
+inline constexpr semver_t HW_VERSION = {1, 0, 0};
+inline constexpr semver_t FW_VERSION = {0, 4, 0};
 
 #define HARP_DEVICE_NAME "EnvironmentSensor"
 

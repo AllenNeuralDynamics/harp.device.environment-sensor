@@ -6,7 +6,7 @@
 #include <harp_c_app.h>
 #include <harp_synchronizer.h>
 #include <core_registers.h>
-#include <reg_types.h>
+#include <reg_spec.h>
 #include "core1_sensor.h"
 
 #include "hardware/pll.h"
@@ -18,16 +18,7 @@
 #define REL_HUM_SLOPE_OFFSET  (1.53f)
 #define REL_HUM_INTCP_OFFSET (-5.22f)
 
-// Create device name array.
-const uint16_t who_am_i = ENV_SENSOR_DEVICE_ID;
-const uint8_t hw_version_major = HW_VERSION_MAJOR;
-const uint8_t hw_version_minor = HW_VERSION_MINOR;
-const uint8_t assembly_version = DEVICE_ASSEMBLY_VERSION;
-const uint8_t harp_version_major = HARP_VERSION_MAJOR;
-const uint8_t harp_version_minor = HARP_VERSION_MINOR;
-const uint8_t fw_version_major = FW_VERSION_MAJOR;
-const uint8_t fw_version_minor = FW_VERSION_MINOR;
-const uint16_t serial_number = DEVICE_SERIAL_NUMBER;
+const uint8_t interface_hash[20] = INTERFACE_HASH;
 
 
 void set_led_state(bool enabled)
@@ -48,9 +39,8 @@ queue_t cmd_queue;
 
 //////// Harp stuff
 
-// Harp App Register Setup.
-const size_t reg_count = 6;
- 
+using Harp = HarpCore;
+
 // Define register contents.
 #pragma pack(push, 1)
 struct app_regs_t
@@ -65,25 +55,23 @@ struct app_regs_t
 #pragma pack(pop)
 
 // Define register "specs."
-RegSpecs app_reg_specs[reg_count]
+RegSpec app_reg_specs[]
 {
-    {(uint8_t*)&app_regs.pressure_pa, sizeof(app_regs.pressure_pa), U32},
-    {(uint8_t*)&app_regs.temperature_c, sizeof(app_regs.temperature_c), Float},
-    {(uint8_t*)&app_regs.humidity_prh, sizeof(app_regs.humidity_prh), Float},
-    {(uint8_t*)&app_regs.pressure_temp_humidity, sizeof(app_regs.pressure_temp_humidity), Float},
-    {(uint8_t*)&app_regs.enable_sensor_dispatch_events, sizeof(app_regs.enable_sensor_dispatch_events), U8},
-    {(uint8_t*)&app_regs.temperature_offset_c, sizeof(app_regs.temperature_offset_c), Float}
+    RegSpec::U32(&app_regs.pressure_pa,
+        Harp::read_reg_generic, Harp::write_reg_error),
+    RegSpec::Float(&app_regs.temperature_c,
+        Harp::read_reg_generic, Harp::write_reg_error),
+    RegSpec::Float(&app_regs.humidity_prh,
+        Harp::read_reg_generic, Harp::write_reg_error),
+    RegSpec::FloatArray(&app_regs.pressure_temp_humidity, 3,
+        Harp::read_reg_generic, Harp::write_reg_error),
+    RegSpec::U8(&app_regs.enable_sensor_dispatch_events,
+        Harp::read_reg_generic, Harp::write_reg_generic),
+    RegSpec::Float(&app_regs.temperature_offset_c,
+        Harp::read_reg_generic, Harp::write_reg_error)
 };
 
-// Define register read-and-write handler functions.
-RegFnPair reg_handler_fns[reg_count]
-{
-    {&HarpCore::read_reg_generic, &HarpCore::write_to_read_only_reg_error},
-    {&HarpCore::read_reg_generic, &HarpCore::write_to_read_only_reg_error},
-    {&HarpCore::read_reg_generic, &HarpCore::write_to_read_only_reg_error},
-    {&HarpCore::read_reg_generic, &HarpCore::write_to_read_only_reg_error},
-    {&HarpCore::read_reg_generic, &HarpCore::write_to_read_only_reg_error}
-};
+const size_t APP_REG_COUNT = sizeof(app_reg_specs) / sizeof(RegSpec);
 
 void app_reset()
 {
@@ -119,8 +107,8 @@ void update_app_state()
         app_regs.pressure_temp_humidity[2] = data.humidity_prh;
         
         // Send an event for the aggregate register
-        if (!HarpCore::is_muted() && HarpCore::events_enabled() && bool(app_regs.enable_sensor_dispatch_events))
-            HarpCApp::send_harp_reply(EVENT, APP_REG_START_ADDRESS + 3);
+        if (!Harp::is_muted() && Harp::events_enabled() && bool(app_regs.enable_sensor_dispatch_events))
+            Harp::send_harp_reply(EVENT, Harp::APP_REG_START_ADDRESS + 3);
 
 
     }
@@ -128,15 +116,12 @@ void update_app_state()
 }
 
 // Create Harp App.
-HarpCApp& app = HarpCApp::init(who_am_i, hw_version_major, hw_version_minor,
-                               assembly_version,
-                               harp_version_major, harp_version_minor,
-                               fw_version_major, fw_version_minor,
-                               serial_number, HARP_DEVICE_NAME,
+HarpCApp& app = HarpCApp::init(ENV_SENSOR_DEVICE_ID, FW_VERSION, HW_VERSION,
+                               HARP_DEVICE_NAME,
                                (const uint8_t*)GIT_HASH, // in CMakeLists.txt.
-                               &app_regs, app_reg_specs,
-                               reg_handler_fns, reg_count, update_app_state,
-                               app_reset);
+                               interface_hash, // in CMakeLists.txt.
+                               app_reg_specs, APP_REG_COUNT,
+                               update_app_state, app_reset);
 
 
 
